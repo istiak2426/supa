@@ -1,25 +1,19 @@
-import express from "express";
-import cors from "cors";
 import { createClient } from "@supabase/supabase-js";
-import dotenv from "dotenv";
 
-dotenv.config();
-
-const app = express();
-
-app.use(cors());
-app.use(express.json());
-
-// ✅ CORRECT CLIENT (IMPORTANT)
 const supabase = createClient(
   process.env.SUPABASE_URL,
   process.env.SUPABASE_ANON_KEY
 );
 
-// =========================
-// API
-// =========================
-app.get("/api/data", async (req, res) => {
+export default async function handler(req, res) {
+  // CORS (important for frontend)
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+
+  if (req.method === "OPTIONS") {
+    return res.status(200).end();
+  }
+
   try {
     const { data, error } = await supabase
       .from("contacts")
@@ -30,20 +24,15 @@ app.get("/api/data", async (req, res) => {
 
     if (error) {
       return res.status(500).json({
-        error: error.message || JSON.stringify(error)
+        error: error.message || JSON.stringify(error),
       });
     }
 
-    return res.json(data || []);
+    return res.status(200).json(data || []);
 
   } catch (err) {
     return res.status(500).json({
-      error: err.message
+      error: err.message,
     });
   }
-});
-
-// =========================
-app.listen(3000, () => {
-  console.log("Server running on http://localhost:3000");
-});
+}
